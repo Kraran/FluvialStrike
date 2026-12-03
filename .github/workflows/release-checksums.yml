@@ -29,14 +29,23 @@ jobs:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - name: Télécharger les .zip de la release
+        id: download
         run: |
           mkdir dist
           if ! gh release download "$TAG" --pattern '*.zip' --dir dist; then
+            if [ "${{ github.event_name }}" = "release" ]; then
+              # Le workflow « Release Windows » est sans doute encore en train de construire
+              # le ZIP : il joint lui-même le .sha256 une fois le ZIP prêt.
+              echo "::notice::Pas encore de .zip dans la release $TAG. Le workflow Release Windows ajoutera le ZIP et son .sha256."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::Aucun .zip trouvé dans la release $TAG. Ajoute le .zip puis relance ce workflow à la main avec le tag $TAG."
             exit 1
           fi
 
       - name: Calculer les SHA-256
+        if: steps.download.outputs.skip != 'true'
         working-directory: dist
         run: |
           for f in *.zip; do
@@ -46,4 +55,5 @@ jobs:
           done
 
       - name: Ajouter les .sha256 à la release
+        if: steps.download.outputs.skip != 'true'
         run: gh release upload "$TAG" dist/*.sha256 --clobber

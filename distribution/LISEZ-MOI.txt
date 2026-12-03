@@ -1,0 +1,62 @@
+FLUVIAL STRIKE
+La Vallée infernale · version 1.1.0 · Windows x64
+
+Décompresse tout le ZIP, puis double-clique sur Fluvial Strike.exe.
+Garde Fluvial Strike.pck dans le même dossier que l’exécutable.
+Le jeu se lance directement sous Windows avec un pilote OpenGL 3.3 ou supérieur.
+Au tout premier démarrage, il se met dans la langue de Windows (anglais si elle
+n’est pas proposée) ; elle se change dans Réglages > Jeu > Langue.
+
+COMMANDES PAR DÉFAUT
+Flèches ou stick gauche pour piloter. Haut accélère, bas ralentit.
+Espace ou A pour tirer.
+Échap ou Start pour la pause. R recommence le vol.
+F5 lance le replay de référence jusqu’au premier îlot.
+F6 rejoue le dernier vol manuel de la session.
+M coupe ou rétablit le son.
+Si la manette utilisée est débranchée ou perdue, le jeu se met en pause.
+
+LE RAID
+Remonte la rivière, détruis ponts et défenses ennemies et survole les dépôts
+pour faire le plein. Un avion de réserve est accordé tous les 10 000 points,
+jusqu’à 9 en réserve. Le raid se poursuit jusqu’à la perte des réserves ou au
+plafond d’un million de points : ton jet s’envole alors hors de l’écran et le
+score s’affiche « !!!!!! », comme sur la cartouche d’origine. VICTOIRE !
+
+MENUS
+Les menus se pilotent entièrement à la manette : A valide, B revient,
+LB / RB changent d’onglet ou d’avion. Quitter, Recommencer et Menu principal
+se confirment en maintenant A, Entrée ou le clic. Archives regroupe le
+classement et les replays du meilleur et du dernier raid. Un clic sur le
+titre de l’accueil ouvre la fenêtre À propos.
+
+THÈMES
+Réglages > Affichage > Thème : Estuaire (par défaut), Phosphore, Mousson,
+Escadrille, Glacier, Néon et Carte d’état-major. Chaque thème habille les menus
+et le tableau de bord.
+
+DIFFICULTÉ
+Réglages > Jeu > Difficulté. Novice (par défaut) : après le tir, le missile
+suit les mouvements de l’avion. Expert : il part en ligne droite et ne peut plus
+être corrigé, comme sur la cartouche en position A.
+
+DEUX JOUEURS
+Chaque pilote prend une place avec A sur sa manette, ou Espace / F au clavier.
+Les tours alternent à chaque avion perdu, et chaque pilote garde l’avion
+choisi à son premier vol.
+
+NOUVEAUTÉS DE LA VERSION 1.1.0
+Sept thèmes pour les menus et le tableau de bord.
+Une vraie fin au million de points : envol du jet, écran VICTOIRE ! avec voix
+et score « !!!!!! ».
+Langue de Windows au premier démarrage.
+Pause automatique si la manette est débranchée ou perdue.
+Le nouveau score clignote dans le classement ; drapeaux devant les langues.
+
+CRÉDITS
+Fluvial Strike, par Franck Fornasari (Kraran). Licence MIT.
+River Raid, conçu par Carol Shaw et publié par Activision, sert de référence de gameplay.
+Ce jeu utilise Godot Engine 4.7.2. La licence du moteur et les avis de ses composants
+figurent dans LICENCES-GODOT.txt. Les polices Black Ops One, Anonymous Pro, Anton,
+Bitter, Fira Sans, Inter et Montserrat sont sous licence SIL Open Font License 1.1
+(fichiers LICENCE-POLICE-*.txt).

@@ -142,10 +142,23 @@ Avec le binaire console de Godot, depuis ce dossier, exécuter la commande suiva
 godot --headless --path . --script res://verify.gd
 ```
 
+Sur GitHub, le workflow `.github/workflows/tests.yml` lance cette suite avec Godot 4.7.2 sous Linux à chaque pull request et à chaque push sur `main`.
+
 Les données de vol sont incluses dans `course.gd`, `course_extension.gd`, `course_profiles.gd` et `course_blocks.bin`. Ce dernier contient les intervalles de rivière encodés par profil et les cibles extraites de la cartouche européenne. Le projet se lance avec Godot Standard, sans Blender, Stella, vidéo ni ROM.
 
 ## Export Windows
 
 Dans l’éditeur Godot 4.7.2, installer le modèle Windows x86_64 dans le gestionnaire de modèles d’export. Puis choisir **Projet → Exporter → Windows x64** et exporter **Fluvial Strike.exe** en mode release. Distribuer l’exécutable avec le fichier `Fluvial Strike.pck`, le guide de lancement et les avis de licence fournis dans le ZIP de livraison.
 
-À la publication d’une release GitHub, le workflow `.github/workflows/release-checksums.yml` calcule le SHA-256 de chaque `.zip` joint et ajoute le fichier `.sha256` correspondant. Si le ZIP est ajouté après la publication, relancer le workflow depuis l’onglet **Actions** avec le tag de la release.
+### Release automatique
+
+Le workflow `.github/workflows/release.yml` construit le ZIP sur GitHub. Pour publier une version :
+
+1. Mettre à jour le numéro de version dans `project.godot` (`config/version`), dans `export_presets.cfg` (`application/file_version` et `application/product_version`, suivis de `.0`) et dans `../distribution/LISEZ-MOI.txt`, avec ses nouveautés.
+2. Pousser le tag de la version, par exemple `git tag v1.2.0` puis `git push origin v1.2.0`.
+3. Le workflow lance les tests, vérifie que les numéros de version correspondent au tag, exporte le jeu, assemble `Fluvial-Strike-1.2.0-win64.zip` (exécutable, `.pck`, `LISEZ-MOI.txt`, `LICENCES-GODOT.txt` et licences des polices) et son `.sha256`, puis les joint à la release du tag. Si elle n’existe pas encore, elle est créée en brouillon.
+4. Écrire les notes de version dans le brouillon et le publier.
+
+Le workflow se relance à la main depuis l’onglet **Actions** avec le tag. Une pull request qui modifie le workflow, `distribution/` ou `export_presets.cfg` déclenche une construction à blanc : le ZIP est disponible dans les artefacts du run, sans publication.
+
+Pour un ZIP construit à la main, le workflow `.github/workflows/release-checksums.yml` calcule le SHA-256 de chaque `.zip` joint à la publication de la release. Si le ZIP est ajouté après la publication, relancer ce workflow depuis l’onglet **Actions** avec le tag de la release.
