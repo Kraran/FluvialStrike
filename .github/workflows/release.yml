@@ -1,0 +1,160 @@
+name: Release Windows
+
+# Construit le ZIP Windows x64 d'une version et le joint à une release GitHub.
+#
+# - Push d'un tag vX.Y.Z : lance les tests, vérifie que la version du tag
+#   correspond au projet, exporte le jeu avec Godot, assemble le ZIP
+#   (exe, pck, LISEZ-MOI, licences) et son .sha256, puis les ajoute à la release
+#   du tag. Si la release n'existe pas encore, elle est créée en brouillon :
+#   il reste à écrire les notes et à la publier.
+# - Manuel (onglet Actions → « Run workflow ») : même chose pour un tag existant.
+# - Pull request qui modifie ce workflow ou distribution/ : construction à blanc,
+#   le ZIP est disponible dans les artefacts du run, rien n'est publié.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la version (ex. v1.2.0)"
+        required: true
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "distribution/**"
+      - "Prototype/export_presets.cfg"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.ref || inputs.tag || github.ref_name }}
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
+
+      - name: Vérifier les numéros de version
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' Prototype/project.godot)
+          echo "Version du projet : $version"
+          if [ "$PUBLISH" = "true" ] && [ "$TAG" != "v$version" ]; then
+            echo "::error::Le tag $TAG ne correspond pas à config/version=\"$version\" dans Prototype/project.godot."
+            exit 1
+          fi
+          errors=0
+          for key in file_version product_version; do
+            if ! grep -q "^application/$key=\"$version.0\"$" Prototype/export_presets.cfg; then
+              echo "::error::application/$key doit valoir \"$version.0\" dans Prototype/export_presets.cfg."
+              errors=1
+            fi
+          done
+          if ! grep -q "version $version" distribution/LISEZ-MOI.txt; then
+            echo "::error::distribution/LISEZ-MOI.txt ne mentionne pas « version $version »."
+            errors=1
+          fi
+          exit $errors
+
+      - name: Lire la version
+        run: echo "VERSION=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' Prototype/project.godot)" >> "$GITHUB_ENV"
+
+      - name: Cache Godot et modèle d'export Windows
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-export
+            ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-export-windows-x86_64
+
+      - name: Télécharger Godot et le modèle d'export
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot-export
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot-export
+          mv ~/godot-export/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-export/godot
+          # Le paquet complet des modèles pèse plus d'1 Go : on n'en garde que le modèle Windows x64 release.
+          templates=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$templates"
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -joq /tmp/templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$templates"
+          rm /tmp/templates.tpz
+
+      - name: Exporter Fluvial Strike.exe
+        working-directory: Prototype
+        run: |
+          ~/godot-export/godot --headless --path . --import
+          mkdir -p ../build
+          ~/godot-export/godot --headless --path . --export-release "Windows x64" "../build/Fluvial Strike.exe"
+          ls -l ../build
+          test -s "../build/Fluvial Strike.exe"
+          test -s "../build/Fluvial Strike.pck"
+
+      - name: Assembler le ZIP
+        run: |
+          name="Fluvial Strike $VERSION"
+          zip_name="Fluvial-Strike-$VERSION-win64.zip"
+          mkdir -p "dist/$name"
+          mv build/* "dist/$name/"
+          # Textes en fins de ligne Windows, comme dans les ZIP précédents.
+          crlf() { sed 's/\r$//; s/$/\r/' "$1" > "$2"; }
+          crlf distribution/LISEZ-MOI.txt "dist/$name/LISEZ-MOI.txt"
+          cp distribution/LICENCES-GODOT.txt "dist/$name/"
+          for pair in AnonymousPro:ANONYMOUS-PRO Anton:ANTON Bitter:BITTER BlackOpsOne:BLACK-OPS-ONE \
+                      FiraSans:FIRA-SANS Inter:INTER Montserrat:MONTSERRAT; do
+            crlf "Prototype/fonts/OFL-${pair%%:*}.txt" "dist/$name/LICENCE-POLICE-${pair##*:}.txt"
+          done
+          # Toute police ajoutée au jeu doit avoir sa licence dans le ZIP.
+          fonts=$(ls Prototype/fonts/OFL-*.txt | wc -l)
+          licences=$(ls "dist/$name"/LICENCE-POLICE-*.txt | wc -l)
+          if [ "$fonts" != "$licences" ]; then
+            echo "::error::$fonts licences de police dans Prototype/fonts, $licences dans le ZIP : mets à jour la liste ci-dessus."
+            exit 1
+          fi
+          (cd dist && zip -qrX "$zip_name" "$name" && sha256sum "$zip_name" > "$zip_name.sha256")
+          unzip -l "dist/$zip_name"
+          cat "dist/$zip_name.sha256"
+          echo "\`$(cat "dist/$zip_name.sha256")\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "ZIP_NAME=$zip_name" >> "$GITHUB_ENV"
+
+      - name: Garder le ZIP dans les artefacts du run
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: |
+            dist/${{ env.ZIP_NAME }}
+            dist/${{ env.ZIP_NAME }}.sha256
+          compression-level: 0
+          retention-days: 14
+
+      - name: Joindre le ZIP à la release
+        if: env.PUBLISH == 'true'
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "dist/$ZIP_NAME" "dist/$ZIP_NAME.sha256" --clobber
+          else
+            gh release create "$TAG" "dist/$ZIP_NAME" "dist/$ZIP_NAME.sha256" \
+              --draft --verify-tag --title "Fluvial Strike $VERSION" \
+              --notes "Notes de version à compléter avant publication."
+            echo "Release $TAG créée en brouillon : écris les notes puis publie-la." >> "$GITHUB_STEP_SUMMARY"
+          fi

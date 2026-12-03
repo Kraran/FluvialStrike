@@ -1,0 +1,68 @@
+name: Tests
+
+# Lance la suite de vérification (Prototype/verify.gd) avec Godot en mode headless :
+# replays de référence, franchissements jusqu'au 2 000ᵉ pont, réglages, langues…
+# - À chaque pull request et à chaque push sur main.
+# - Appelé aussi par le workflow de release avant de construire le ZIP.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Télécharger Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+
+      - name: Importer le projet
+        working-directory: Prototype
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Lancer verify.gd
+        working-directory: Prototype
+        run: |
+          set +e
+          ~/godot/godot --headless --path . --script res://verify.gd 2>&1 | tee verify.log
+          status=${PIPESTATUS[0]}
+          set -e
+          # Une erreur de script n'arrête pas forcément Godot : on exige aussi la ligne de bilan.
+          if grep -q "SCRIPT ERROR" verify.log; then
+            echo "::error::Erreur de script pendant verify.gd"
+            exit 1
+          fi
+          if ! grep -q "Fluvial Strike — 0 échec(s)" verify.log; then
+            echo "::error::verify.gd n'a pas terminé sans échec (code $status)"
+            exit 1
+          fi
+          exit $status
