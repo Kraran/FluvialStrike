@@ -21,8 +21,10 @@ Le menu **Réglages** permet de modifier les commandes, le volume et l’afficha
 
 Le mode **Deux joueurs** se joue à tour de rôle après chaque vie perdue. Chaque pilote choisit son avion au premier tour et le garde pour la partie. Les deux joueurs peuvent partager le clavier, combiner clavier et manette ou utiliser deux manettes. Le jeu propose une attribution selon les manettes connectées, que tu peux modifier avant le départ.
 
+Le [guide du joueur](GUIDE.md) décrit en détail les menus, les modes et les réglages, et le [journal des versions](CHANGELOG.md) liste les nouveautés de chaque version.
+
 ## Ouvrir le projet
 
-Installe [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/), importe [Prototype/project.godot](Prototype/project.godot), puis lance le projet avec **F5** dans l’éditeur. Le [guide des sources](Prototype/README.md) décrit l’export Windows et les tests. La [fiche de référence](REFERENCE_GAMEPLAY.md) documente les mesures de gameplay.
+Installe [Godot 4.7.2 Standard](https://godotengine.org/download/archive/4.7.2-stable/), importe [Prototype/project.godot](Prototype/project.godot), puis lance le projet avec **F5** dans l’éditeur. Le [guide du développeur](Prototype/README.md) décrit les sources, les tests, l’export Windows et la publication d’une version. La [fiche de référence](REFERENCE_GAMEPLAY.md) documente les mesures de gameplay.
 
 Le projet est sous [licence MIT](LICENSE). Le ZIP inclut aussi la licence de Godot et les avis de ses composants.

@@ -19,6 +19,7 @@ const SEMVER := "^\\d+\\.\\d+\\.\\d+$"
 # file : chemin depuis la racine du dépôt. pattern : le groupe 1 contient la version.
 # auto : mis à jour par le script ; sinon seulement vérifié (texte à réécrire).
 # suffix : ajouté à la version (Windows attend quatre nombres).
+# first : seule la première occurrence compte (la version la plus récente du journal).
 const PLACES := [
 	{"file": "Prototype/project.godot", "pattern": "^config/version=\"([^\"]*)\"", "auto": true},
 	{"file": "Prototype/export_presets.cfg", "pattern": "^application/file_version=\"([^\"]*)\"", "auto": true, "suffix": ".0"},
@@ -29,6 +30,7 @@ const PLACES := [
 	{"file": "docs/index.html", "pattern": "<small>Version (\\S+) · Windows x64", "auto": true},
 	{"file": "docs/index.html", "pattern": "<p>Fluvial Strike (\\S+) · Windows x64", "auto": true},
 	{"file": "docs/index.html", "pattern": "Nouveautés de la (\\S+)</h3>", "auto": false},
+	{"file": "CHANGELOG.md", "pattern": "^## (\\d+\\.\\d+\\.\\d+)", "auto": false, "first": true},
 ]
 
 var _root := ""
@@ -74,6 +76,8 @@ func _check(tag: String) -> int:
 	for place in PLACES:
 		var expected: String = version + place.get("suffix", "")
 		var found := _matches(place)
+		if place.get("first", false) and found.size() > 1:
+			found = found.slice(0, 1)
 		if found.is_empty():
 			printerr("%s : motif introuvable (%s)" % [place.file, place.pattern])
 			errors += 1
