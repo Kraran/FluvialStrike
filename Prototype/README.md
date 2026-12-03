@@ -154,7 +154,7 @@ Dans l’éditeur Godot 4.7.2, installer le modèle Windows x86_64 dans le gesti
 
 Le workflow `.github/workflows/release.yml` construit le ZIP sur GitHub. Pour publier une version :
 
-1. Mettre à jour le numéro de version dans `project.godot` (`config/version`), dans `export_presets.cfg` (`application/file_version` et `application/product_version`, suivis de `.0`) et dans `../distribution/LISEZ-MOI.txt`, avec ses nouveautés.
+1. Changer le numéro de version depuis la racine du dépôt avec `godot --headless --path Prototype --script res://version.gd -- 1.2.0`. Le script le recopie depuis `project.godot` dans `export_presets.cfg`, ce guide, `../distribution/LISEZ-MOI.txt` et le site `../docs/index.html`. Réécrire ensuite à la main les sections « Nouveautés » du LISEZ-MOI et du site, puis vérifier avec `-- --check`. Les tests de chaque pull request font la même vérification.
 2. Pousser le tag de la version, par exemple `git tag v1.2.0` puis `git push origin v1.2.0`.
 3. Le workflow lance les tests, vérifie que les numéros de version correspondent au tag, exporte le jeu, assemble `Fluvial-Strike-1.2.0-win64.zip` (exécutable, `.pck`, `LISEZ-MOI.txt`, `LICENCES-GODOT.txt` et licences des polices) et son `.sha256`, puis les joint à la release du tag. Si elle n’existe pas encore, elle est créée en brouillon.
 4. Écrire les notes de version dans le brouillon et le publier.
