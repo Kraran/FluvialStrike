@@ -1,0 +1,49 @@
+name: Checksums SHA-256 des releases
+
+# Calcule un fichier .sha256 pour chaque .zip d'une release et l'ajoute comme asset.
+# - Automatique à la publication d'une release.
+# - Manuel (onglet Actions → « Run workflow ») pour une release existante,
+#   ou si le .zip a été ajouté après la publication.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release (ex. v1.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-checksums-${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  checksums:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Télécharger les .zip de la release
+        run: |
+          mkdir dist
+          if ! gh release download "$TAG" --pattern '*.zip' --dir dist; then
+            echo "::error::Aucun .zip trouvé dans la release $TAG. Ajoute le .zip puis relance ce workflow à la main avec le tag $TAG."
+            exit 1
+          fi
+
+      - name: Calculer les SHA-256
+        working-directory: dist
+        run: |
+          for f in *.zip; do
+            sha256sum "$f" > "$f.sha256"
+            cat "$f.sha256"
+            echo "\`$(cat "$f.sha256")\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Ajouter les .sha256 à la release
+        run: gh release upload "$TAG" dist/*.sha256 --clobber
