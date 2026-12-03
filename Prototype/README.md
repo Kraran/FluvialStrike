@@ -147,3 +147,5 @@ Les données de vol sont incluses dans `course.gd`, `course_extension.gd`, `cour
 ## Export Windows
 
 Dans l’éditeur Godot 4.7.2, installer le modèle Windows x86_64 dans le gestionnaire de modèles d’export. Puis choisir **Projet → Exporter → Windows x64** et exporter **Fluvial Strike.exe** en mode release. Distribuer l’exécutable avec le fichier `Fluvial Strike.pck`, le guide de lancement et les avis de licence fournis dans le ZIP de livraison.
+
+À la publication d’une release GitHub, le workflow `.github/workflows/release-checksums.yml` calcule le SHA-256 de chaque `.zip` joint et ajoute le fichier `.sha256` correspondant. Si le ZIP est ajouté après la publication, relancer le workflow depuis l’onglet **Actions** avec le tag de la release.
