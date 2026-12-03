@@ -3,7 +3,7 @@ name: Release Windows
 # Construit le ZIP Windows x64 d'une version et le joint à une release GitHub.
 #
 # - Push d'un tag vX.Y.Z : lance les tests, vérifie que la version du tag
-#   correspond au projet, exporte le jeu avec Godot, assemble le ZIP
+#   correspond au projet (Prototype/version.gd), exporte le jeu avec Godot, assemble le ZIP
 #   (exe, pck, LISEZ-MOI, licences) et son .sha256, puis les ajoute à la release
 #   du tag. Si la release n'existe pas encore, elle est créée en brouillon :
 #   il reste à écrire les notes et à la publier.
@@ -52,27 +52,6 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
 
-      - name: Vérifier les numéros de version
-        run: |
-          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' Prototype/project.godot)
-          echo "Version du projet : $version"
-          if [ "$PUBLISH" = "true" ] && [ "$TAG" != "v$version" ]; then
-            echo "::error::Le tag $TAG ne correspond pas à config/version=\"$version\" dans Prototype/project.godot."
-            exit 1
-          fi
-          errors=0
-          for key in file_version product_version; do
-            if ! grep -q "^application/$key=\"$version.0\"$" Prototype/export_presets.cfg; then
-              echo "::error::application/$key doit valoir \"$version.0\" dans Prototype/export_presets.cfg."
-              errors=1
-            fi
-          done
-          if ! grep -q "version $version" distribution/LISEZ-MOI.txt; then
-            echo "::error::distribution/LISEZ-MOI.txt ne mentionne pas « version $version »."
-            errors=1
-          fi
-          exit $errors
-
       - name: Lire la version
         run: echo "VERSION=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' Prototype/project.godot)" >> "$GITHUB_ENV"
 
@@ -99,6 +78,14 @@ jobs:
           curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           unzip -joq /tmp/templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$templates"
           rm /tmp/templates.tpz
+
+      - name: Vérifier les numéros de version
+        # Voir Prototype/version.gd : tous les fichiers doivent donner la version
+        # de project.godot, et le tag doit lui correspondre.
+        run: |
+          tag=""
+          if [ "$PUBLISH" = "true" ]; then tag="$TAG"; fi
+          ~/godot-export/godot --headless --path Prototype --script res://version.gd -- --check $tag
 
       - name: Exporter Fluvial Strike.exe
         working-directory: Prototype

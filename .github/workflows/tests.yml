@@ -49,6 +49,10 @@ jobs:
         working-directory: Prototype
         run: ~/godot/godot --headless --path . --import
 
+      - name: Vérifier le numéro de version
+        # Tous les fichiers doivent donner la version de project.godot (voir Prototype/version.gd).
+        run: ~/godot/godot --headless --path Prototype --script res://version.gd -- --check
+
       - name: Lancer verify.gd
         working-directory: Prototype
         run: |
