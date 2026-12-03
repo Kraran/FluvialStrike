@@ -10,7 +10,6 @@ if not exist "%project%\project.godot" (
 for %%G in (
     "%GODOT_EXE%"
     "%~dp0Godot\Godot_v4.7.2-stable_win64.exe"
-    "D:\Outils\Godot\Godot_v4.7.2-stable_win64.exe"
     "%LOCALAPPDATA%\Temp\FluvialStrike-Godot-4.7.2\Godot_v4.7.2-stable_win64.exe"
 ) do (
     if exist "%%~G" (
